@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study Library Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2f4;--surface:#fff;--ink:#14282e;--muted:#5d727a;--line:#d3dde1;--full:#1d3f8f;--full-ink:#fff;--vacant:#fff;--due:#c2410c;--due-bg:#ffedd5;--ok:#0f766e;--ok-bg:#ccfbf1;--accent:#1d3f8f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a1f;--surface:#16262d;--ink:#e6eef1;--muted:#8fa5ad;--line:#2a3f48;--full:#6f93ff;--full-ink:#0e1a1f;--vacant:#16262d;--due:#fdba74;--due-bg:#3b1f0b;--ok:#5eead4;--ok-bg:#0b2f2b;--accent:#6f93ff}}
+:root[data-theme="dark"]{--bg:#0e1a1f;--surface:#16262d;--ink:#e6eef1;--muted:#8fa5ad;--line:#2a3f48;--full:#6f93ff;--full-ink:#0e1a1f;--vacant:#16262d;--due:#fdba74;--due-bg:#3b1f0b;--ok:#5eead4;--ok-bg:#0b2f2b;--accent:#6f93ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(2.4rem,7vw,4rem);font-weight:800;line-height:1.1;margin:0 0 24px}
+.sub{color:var(--muted);margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:2rem;font-weight:800;line-height:1.1}
+.stat span{color:var(--muted);font-size:.9rem}
+.stat.due b{color:var(--due)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px}
+.panel h2{font-size:1.1rem;margin:0 0 12px;font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:0 0 14px}
+.bar i{display:block;height:100%;background:var(--full)}
+.shifts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
+.shifts button{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column}
+.shifts button small{color:var(--muted);font-size:.78rem}
+.shifts button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--full-ink)}
+.shifts button[aria-pressed="true"] small{color:var(--full-ink);opacity:.85}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.seat{aspect-ratio:1;border-radius:6px;border:1.5px solid var(--line);background:var(--vacant);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.85rem}
+.seat small{font-weight:400;font-size:.6rem;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.full{background:var(--full);border-color:var(--full);color:var(--full-ink)}
+.seat.late{outline:3px solid var(--due);outline-offset:1px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid var(--line)}
+.legend .a::before{background:var(--full);border-color:var(--full)}
+.legend .c::before{outline:2px solid var(--due)}
+.tabs{display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap}
+.tabs button,.btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--full-ink);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--full-ink);border-color:var(--accent);font-weight:600}
+.btn.danger{color:var(--due)}
+.grow{flex:1}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:.95rem}
+th{color:var(--muted);font-weight:600}
+.tag{padding:2px 8px;border-radius:99px;font-size:.8rem;font-weight:600}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.due{background:var(--due-bg);color:var(--due)}
+.empty{color:var(--muted);padding:16px 0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:20px;width:min(400px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.chks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chks label{display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.chks input{width:auto}
+.row{display:flex;gap:8px;margin-top:18px}
+button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+button.stat:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(194,65,12,.55)}50%{box-shadow:0 0 0 6px rgba(194,65,12,0)}}
+.stat,.shifts button,.seat,.btn,.tabs button{transition:transform .18s ease,box-shadow .18s ease,background-color .2s ease,border-color .2s ease}
+.stat:hover,.shifts button:hover,.btn:hover,.tabs button:hover{transform:translateY(-3px);box-shadow:0 6px 14px rgba(20,40,46,.16)}
+.seat:hover{transform:scale(1.12);box-shadow:0 4px 10px rgba(20,40,46,.22);position:relative;z-index:1}
+.stat:active,.shifts button:active,.btn:active,.seat:active,.tabs button:active{transform:scale(.95)}
+.stats .stat{animation:rise .5s ease backwards}
+.stats .stat:nth-child(2){animation-delay:.07s}
+.stats .stat:nth-child(3){animation-delay:.14s}
+.stats .stat:nth-child(4){animation-delay:.21s}
+.stats .stat:nth-child(5){animation-delay:.28s}
+.panel{animation:rise .55s ease .25s backwards}
+.seats .seat{animation:pop .25s ease backwards}
+.seats .seat.late{animation:pop .25s ease backwards,pulse 2s ease-in-out .3s infinite}
+.bar i{transition:width .6s ease}
+dialog[open]{animation:dlgIn .24s ease}
+dialog[open]::backdrop{animation:fade .24s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="libName">Study library dashboard</h1>
+
+  <div class="stats">
+    <button type="button" class="stat" data-stat="students"><b id="sStudents">0</b><span>Total students</span></button>
+    <button type="button" class="stat" data-stat="full"><b id="sFull">0</b><span id="sFullL">Seats full</span></button>
+    <button type="button" class="stat" data-stat="vacant"><b id="sVacant">0</b><span id="sVacL">Seats vacant</span></button>
+    <button type="button" class="stat" data-stat="slots"><b id="sSlots">0</b><span id="sSlotsL">Seat-shifts filled</span></button>
+    <button type="button" class="stat due" data-stat="due"><b id="sDue">₹0</b><span id="sDueN">Payment due</span></button>
+  </div>
+
+  <section class="panel">
+    <h2 id="mapTitle">Seat map</h2>
+    <div class="shifts" id="shifts"></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="seats" id="seats"></div>
+    <div class="legend"><span class="a">Full in this shift</span><span>Vacant in this shift</span><span class="c">Payment due</span></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="dueTitle">Payment due, sorted by date</h2>
+    <p class="sub" style="margin:0 0 10px">Students appear here 2 days before their due date and stay until you mark them paid.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Name</th><th>Seat</th><th>Due date</th><th>Status</th><th></th></tr></thead>
+      <tbody id="dueRows"></tbody>
+    </table></div>
+    <div class="empty" id="dueEmpty" hidden>No payments due in the next 2 days.</div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs">
+      <h2 class="grow" style="margin:0">Students</h2>
+      <button id="tAll" aria-pressed="true">All</button>
+      <button id="tDue" aria-pressed="false">Payment due</button>
+      <button class="btn primary" id="addBtn">Add student</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Name</th><th>Seat</th><th>Shifts</th><th>Admitted</th><th>Monthly fee</th><th>Next due</th><th>Status</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="empty" id="empty" hidden>No students to show.</div>
+  </section>
+
+  <div class="tabs">
+    <button class="btn" id="seatCfg">Library settings</button>
+    <button class="btn danger" id="clearBtn">Clear all data</button>
+    <button class="btn" id="logoutBtn">Log out</button>
+    <span id="saveStatus" class="sub" style="margin:0 0 0 auto;font-size:.85rem" aria-live="polite"></span>
+  </div>
+</main>
+
+<dialog id="info" style="width:min(520px,94vw)">
+  <h2 id="iTitle" style="margin:0 0 10px;font-size:1.15rem"></h2>
+  <div id="iBody" class="scroll" style="max-height:60vh;overflow:auto"></div>
+  <div class="row"><button class="btn grow" id="iClose">Close</button></div>
+</dialog>
+
+<dialog id="auth">
+  <h2 id="aTitle" style="margin:0 0 4px;font-size:1.15rem">Log in</h2>
+  <p class="sub" style="margin:0;font-size:.85rem">Your library data is private to your account.</p>
+  <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username">
+  <label for="aPass">Password (min 8 characters)</label><input id="aPass" type="password" autocomplete="current-password">
+  <p id="aErr" style="color:var(--due);margin:8px 0 0;font-size:.85rem" role="alert"></p>
+  <div class="row">
+    <button class="btn primary grow" id="aGo">Log in</button>
+    <button class="btn" id="aSwap">New here? Create account</button>
+  </div>
+</dialog>
+
+<dialog id="cfg">
+  <h2 style="margin:0 0 4px;font-size:1.15rem">Library settings</h2>
+  <label for="cName">Library name</label><input id="cName" maxlength="60" autocomplete="off" placeholder="e.g. Shree Study Library">
+  <label for="cSeats">Total seats (your capacity)</label><input id="cSeats" type="number" min="1" max="500" inputmode="numeric">
+  <p class="sub" id="cHint" style="margin:8px 0 0;font-size:.85rem"></p>
+  <div class="row">
+    <button class="btn primary grow" id="cSave">Save</button>
+    <button class="btn" id="cCancel">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="dlg">
+  <h2 id="dTitle" style="margin:0 0 4px;font-size:1.15rem">Add student</h2>
+  <label for="fName">Name</label><input id="fName" autocomplete="off">
+  <label for="fPhone">Phone</label><input id="fPhone" inputmode="tel" autocomplete="off">
+  <label for="fSeat">Seat</label><select id="fSeat"></select>
+  <label>Shifts</label><div class="chks" id="fShifts"></div>
+  <label for="fFee">Monthly fee (₹300 per shift)</label><input id="fFee" readonly>
+  <label for="fAdm">Admission date</label><input id="fAdm" type="date">
+  <label for="fDue">Next due date</label><input id="fDue" type="date">
+  <div class="row">
+    <button class="btn primary grow" id="saveBtn">Save student</button>
+    <button class="btn danger" id="delBtn">Remove</button>
+    <button class="btn" id="cancelBtn">Cancel</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+var KEY="study-library-v2",
+SH=["6 AM–10 AM","10 AM–2 PM","2 PM–6 PM","6 PM–10 PM","10 PM–2 AM","2 AM–6 AM"],
+S={name:"Study Library",seats:150,students:[]}, mode="login", saveT=null, filter="all", view=0, editing=null;
+var $=function(id){return document.getElementById(id)};
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function today(){return iso(new Date())}
+function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return iso(d)}
+function addMonth(s){var p=s.split("-").map(Number);return iso(new Date(p[0],p[1],p[2]))}
+function inr(n){return "₹"+Number(n).toLocaleString("en-IN")}
+function fmt(s){var p=s.split("-");return new Date(p[0],p[1]-1,p[2]).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}
+function months(s){var a=s.split("-").map(Number),t=new Date();var m=(t.getFullYear()-a[0])*12+(t.getMonth()-(a[1]-1));if(t.getDate()>=a[2])m+=1;return Math.max(1,m)}
+function isDue(st){return st.due<=addDays(2)}
+function dayDiff(s){var p=s.split("-"),d=new Date(p[0],p[1]-1,p[2]),t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/86400000)}
+function statusText(s){var n=dayDiff(s.due),a=" · "+inr(owed(s));return n<0?"Overdue "+(-n)+(n===-1?" day":" days")+a:n===0?"Due today"+a:"Due in "+n+(n===1?" day":" days")+a}
+var RATE=300;
+function feeOf(st){return RATE*st.shifts.length}
+function owed(st){return isDue(st)?feeOf(st)*months(st.due):0}
+function esc(t){return String(t||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function setStatus(msg,isErr){
+  var el=$("saveStatus");if(!el)return;
+  el.textContent=msg||"";
+  el.style.color=isErr?"var(--due)":"var(--muted)";
+}
+function save(){
+  clearTimeout(saveT);
+  setStatus("Saving...");
+  saveT=setTimeout(function(){
+    fetch("/api/data",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(S)})
+      .then(function(r){
+        if(r.status===401){setStatus("");showAuth();return}
+        if(!r.ok)return r.json().catch(function(){return{}}).then(function(j){setStatus(j.error||"Save failed",true)});
+        setStatus("Saved");
+        setTimeout(function(){if($("saveStatus").textContent==="Saved")setStatus("")},2000);
+      })
+      .catch(function(){setStatus("Save failed: cannot reach server",true)});
+  },400);
+}
+function blank(){return{name:"Study Library",seats:150,students:[]}}
+function load(){
+  fetch("/api/data",{credentials:"same-origin"})
+    .then(function(r){
+      if(r.status===401){showAuth();return null}
+      if(!r.ok)throw new Error("Server error "+r.status);
+      return r.json();
+    })
+    .then(function(d){
+      if(d){
+        S=d;if(!S.name)S.name="Study Library";if(!S.seats)S.seats=150;if(!S.students)S.students=[];
+        setStatus("");render();
+      }
+    })
+    .catch(function(){setStatus("Cannot load data from server",true)});
+}
+function showAuth(){$("aErr").textContent="";if(!$("auth").open)$("auth").showModal()}
+$("auth").addEventListener("cancel",function(e){e.preventDefault()});
+$("aSwap").onclick=function(){
+  mode=mode==="login"?"register":"login";
+  $("aTitle").textContent=mode==="login"?"Log in":"Create account";
+  $("aGo").textContent=mode==="login"?"Log in":"Create account";
+  $("aSwap").textContent=mode==="login"?"New here? Create account":"Have an account? Log in";
+  $("aPass").autocomplete=mode==="login"?"current-password":"new-password";$("aErr").textContent="";
+};
+$("aGo").onclick=function(){
+  var email=$("aEmail").value.trim(),pass=$("aPass").value;
+  if(!/^\S+@\S+\.\S+$/.test(email)){$("aErr").textContent="Enter a valid email";$("aEmail").focus();return}
+  if(pass.length<8){$("aErr").textContent="Password must be at least 8 characters";$("aPass").focus();return}
+  $("aErr").textContent="";$("aGo").disabled=true;
+  fetch("/api/"+mode,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pass})})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,j:j}})})
+    .then(function(x){
+      if(!x.ok){$("aErr").textContent=x.j.error||"Something went wrong";return}
+      $("aPass").value="";$("auth").close();load();
+    })
+    .catch(function(){$("aErr").textContent="Cannot reach the server"})
+    .finally(function(){$("aGo").disabled=false});
+};
+$("aPass").addEventListener("keydown",function(e){if(e.key==="Enter")$("aGo").click()});
+$("logoutBtn").onclick=function(){
+  clearTimeout(saveT);setStatus("");
+  fetch("/api/logout",{method:"POST",credentials:"same-origin"}).finally(function(){S=blank();render();$("aEmail").value="";showAuth()});
+};
+function at(seat,sh){return S.students.find(function(x){return x.seat===seat&&x.shifts.indexOf(sh)>-1})}
+function count(sh){return S.students.filter(function(x){return x.shifts.indexOf(sh)>-1}).length}
+function render(){
+  $("libName").textContent=S.name;document.title=S.name+" – Dashboard";
+  var full=count(view), dueList=S.students.filter(isDue), slots=0;
+  S.students.forEach(function(s){slots+=s.shifts.length});
+  var total=dueList.reduce(function(a,s){return a+owed(s)},0);
+  $("sStudents").textContent=S.students.length;
+  $("sFull").textContent=full;
+  $("sFullL").textContent="Seats full, shift "+(view+1);
+  $("sVacant").textContent=Math.max(0,S.seats-full);
+  $("sVacL").textContent="Seats vacant, shift "+(view+1);
+  $("sSlots").textContent=slots+" / "+(S.seats*6);
+  $("sDue").textContent=inr(total);
+  $("sDueN").textContent=dueList.length+" student"+(dueList.length===1?"":"s")+" to collect (overdue or due within 2 days)";
+  $("mapTitle").textContent="Seat map, shift "+(view+1)+" ("+SH[view]+")";
+  $("bar").style.width=(S.seats?Math.min(100,full/S.seats*100):0)+"%";
+  var t="";
+  for(var k=0;k<6;k++){t+='<button data-sh="'+k+'" aria-pressed="'+(k===view)+'">Shift '+(k+1)+'<small>'+SH[k]+'</small><small>'+count(k)+' / '+S.seats+' full</small></button>'}
+  $("shifts").innerHTML=t;
+  var h="";
+  for(var i=1;i<=S.seats;i++){
+    var st=at(i,view);
+    h+='<button class="seat'+(st?" full":"")+(st&&isDue(st)?" late":"")+'" data-seat="'+i+'" aria-label="Seat '+i+(st?", "+esc(st.name):", vacant")+'">'+i+(st?"<small>"+esc(st.name.split(" ")[0])+"</small>":"")+"</button>";
+  }
+  $("seats").innerHTML=h;
+  var list=S.students.filter(function(s){return filter==="all"||isDue(s)}).sort(function(a,b){return a.seat-b.seat});
+  var r="";
+  list.forEach(function(s){
+    var d=isDue(s);
+    r+="<tr><td>"+esc(s.name)+"<br><small style='color:var(--muted)'>"+esc(s.phone)+"</small></td><td>"+s.seat+"</td><td>"+s.shifts.map(function(x){return x+1}).join(", ")+"</td><td>"+(s.joined?fmt(s.joined):"–")+"</td><td>"+inr(feeOf(s))+"</td><td>"+fmt(s.due)+"</td><td><span class='tag "+(d?"due":"ok")+"'>"+(d?statusText(s):"Paid")+"</span></td><td><button class='btn' data-pay='"+s.id+"'>Mark paid</button> <button class='btn' data-edit='"+s.id+"'>Edit</button></td></tr>";
+  });
+  $("rows").innerHTML=r;
+  var dr="",dl=S.students.filter(isDue).sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0});
+  dl.forEach(function(s){dr+="<tr><td>"+esc(s.name)+"<br><small style='color:var(--muted)'>"+esc(s.phone)+"</small></td><td>"+s.seat+"</td><td>"+fmt(s.due)+"</td><td><span class='tag due'>"+statusText(s)+"</span></td><td><button class='btn' data-pay='"+s.id+"'>Mark paid</button></td></tr>"});
+  $("dueRows").innerHTML=dr;$("dueEmpty").hidden=dl.length>0;
+  $("empty").hidden=list.length>0;
+  $("tAll").setAttribute("aria-pressed",filter==="all");
+  $("tDue").setAttribute("aria-pressed",filter==="due");
+}
+function openDlg(st,seat){
+  editing=st||null;
+  $("dTitle").textContent=st?"Edit student":"Add student";
+  $("delBtn").hidden=!st;
+  var o="",c="";
+  for(var i=1;i<=S.seats;i++)o+='<option value="'+i+'">Seat '+i+'</option>';
+  for(var k=0;k<6;k++){
+    var on=st?st.shifts.indexOf(k)>-1:k===view;
+    c+='<label><input type="checkbox" value="'+k+'"'+(on?" checked":"")+'>Shift '+(k+1)+' · '+SH[k]+'</label>';
+  }
+  $("fSeat").innerHTML=o;$("fShifts").innerHTML=c;
+  $("fName").value=st?st.name:"";
+  $("fPhone").value=st?st.phone||"":"";
+  $("fFee").value=inr(st?feeOf(st):RATE);
+  $("fAdm").value=st?(st.joined||""):today();
+  $("fDue").value=st?st.due:addMonth(today());
+  $("fSeat").value=st?st.seat:(seat||1);
+  $("dlg").showModal();
+}
+$("shifts").addEventListener("click",function(e){var b=e.target.closest("[data-sh]");if(b){view=+b.dataset.sh;render();showInfo("shift")}});
+$("seats").addEventListener("click",function(e){
+  var b=e.target.closest(".seat");if(!b)return;
+  var n=+b.dataset.seat,st=at(n,view);openDlg(st,n);
+});
+[$("rows"),$("dueRows")].forEach(function(el){el.addEventListener("click",function(e){
+  var p=e.target.closest("[data-pay]"),ed=e.target.closest("[data-edit]");
+  if(p){var s=S.students.find(function(x){return x.id==p.dataset.pay});
+    if(s){s.due=addMonth(s.due);while(s.due<=today())s.due=addMonth(s.due);save();render()}}
+  if(ed)openDlg(S.students.find(function(x){return x.id==ed.dataset.edit}));
+})});
+$("addBtn").onclick=function(){
+  var free=0;for(var i=1;i<=S.seats;i++){if(!at(i,view)){free=i;break}}
+  if(!free){alert("Every seat is full in shift "+(view+1)+". Pick another shift or add seats.");return}
+  openDlg(null,free);
+};
+$("cancelBtn").onclick=function(){$("dlg").close()};
+$("fShifts").addEventListener("change",function(){$("fFee").value=inr(RATE*$("fShifts").querySelectorAll("input:checked").length)});
+$("fAdm").addEventListener("change",function(){if(!editing&&$("fAdm").value)$("fDue").value=addMonth($("fAdm").value)});
+$("saveBtn").onclick=function(){
+  var name=$("fName").value.trim();
+  if(!name){$("fName").focus();return}
+  if(!$("fAdm").value){$("fAdm").focus();alert("Enter the admission date.");return}
+  var shifts=[].slice.call($("fShifts").querySelectorAll("input:checked")).map(function(x){return +x.value});
+  if(!shifts.length){alert("Choose at least one shift.");return}
+  var seat=+$("fSeat").value, clash=null;
+  S.students.forEach(function(o){
+    if(o!==editing&&o.seat===seat&&!clash&&o.shifts.some(function(x){return shifts.indexOf(x)>-1}))clash=o;
+  });
+  if(clash){alert("Seat "+seat+" is already taken by "+clash.name+" in one of these shifts. Pick another seat or shift.");return}
+  var rec={name:name,phone:$("fPhone").value.trim(),seat:seat,shifts:shifts,fee:RATE*shifts.length,joined:$("fAdm").value,due:$("fDue").value||addDays(30)};
+  if(editing){Object.assign(editing,rec)}else{rec.id=Date.now();S.students.push(rec)}
+  save();render();$("dlg").close();
+};
+$("delBtn").onclick=function(){
+  if(editing&&confirm("Remove "+editing.name+" and free seat "+editing.seat+"?")){
+    S.students=S.students.filter(function(x){return x!==editing});save();render();$("dlg").close();
+  }
+};
+function listRows(arr){
+  if(!arr.length)return '<div class="empty">Nothing to show.</div>';
+  return '<table style="min-width:0"><thead><tr><th>Name</th><th>Seat</th><th>Shifts</th><th>Fee</th></tr></thead><tbody>'+arr.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+s.seat+'</td><td>'+s.shifts.map(function(x){return x+1}).join(", ")+'</td><td>'+inr(feeOf(s))+'</td></tr>'}).join("")+'</tbody></table>';
+}
+function showInfo(kind){
+  var t="",b="";
+  if(kind==="students"){t="All students ("+S.students.length+")";b=listRows(S.students.slice().sort(function(a,c){return a.seat-c.seat}))}
+  else if(kind==="full"){t="Seats full, shift "+(view+1)+" ("+SH[view]+")";b=listRows(S.students.filter(function(s){return s.shifts.indexOf(view)>-1}).sort(function(a,c){return a.seat-c.seat}))}
+  else if(kind==="vacant"){
+    t="Seats vacant, shift "+(view+1)+" ("+SH[view]+")";
+    var v="";for(var i=1;i<=S.seats;i++){if(!at(i,view))v+='<button class="btn" data-free="'+i+'" style="margin:0 6px 6px 0">'+i+'</button>'}
+    b=v?'<p class="sub" style="margin:0 0 10px">Tap a seat number to add a student there.</p>'+v:'<div class="empty">Every seat is full in this shift.</div>';
+  }
+  else if(kind==="shift"){
+    t="Shift "+(view+1)+" ("+SH[view]+")";
+    var vf="",nf=count(view);
+    for(var j=1;j<=S.seats;j++){if(!at(j,view))vf+='<button class="btn" data-free="'+j+'" style="margin:0 6px 6px 0">'+j+'</button>'}
+    b='<p class="sub" style="margin:0 0 8px">'+nf+' full, '+(S.seats-nf)+' vacant</p><h3 style="margin:10px 0 6px;font-size:1rem">Students in this shift</h3>'+listRows(S.students.filter(function(s){return s.shifts.indexOf(view)>-1}).sort(function(a,c){return a.seat-c.seat}))+'<h3 style="margin:14px 0 6px;font-size:1rem">Vacant seats (tap one to add a student)</h3>'+(vf||'<div class="empty">Every seat is full in this shift.</div>');
+  }
+  else if(kind==="due"){
+    t="Payment due";
+    var dl2=S.students.filter(isDue).sort(function(a,c){return a.due<c.due?-1:a.due>c.due?1:0});
+    b=dl2.length?'<table style="min-width:0"><thead><tr><th>Name</th><th>Seat</th><th>Due date</th><th>Status</th><th></th></tr></thead><tbody>'+dl2.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+s.seat+'</td><td>'+fmt(s.due)+'</td><td><span class="tag due">'+statusText(s)+'</span></td><td><button class="btn" data-pay2="'+s.id+'">Mark paid</button></td></tr>'}).join("")+'</tbody></table>':'<div class="empty">No payments due in the next 2 days.</div>';
+  }
+  else if(kind==="slots"){
+    t="Seats filled in each shift";
+    b='<table style="min-width:0"><thead><tr><th>Shift</th><th>Time</th><th>Full</th><th>Vacant</th></tr></thead><tbody>'+SH.map(function(x,k){return '<tr><td><button class="btn" data-sh2="'+k+'">Shift '+(k+1)+'</button></td><td>'+x+'</td><td>'+count(k)+'</td><td>'+(S.seats-count(k))+'</td></tr>'}).join("")+'</tbody></table>';
+  }
+  $("iTitle").textContent=t;$("iBody").innerHTML=b;if(!$("info").open)$("info").showModal();
+}
+document.querySelector(".stats").addEventListener("click",function(e){
+  var b=e.target.closest("[data-stat]");if(!b)return;
+  var k=b.dataset.stat;
+  if(k==="due")showInfo("due");
+  else showInfo(k);
+});
+$("info").addEventListener("click",function(e){
+  var f=e.target.closest("[data-free]"),s=e.target.closest("[data-sh2]");
+  if(f){$("info").close();openDlg(null,+f.dataset.free)}
+  if(s){view=+s.dataset.sh2;$("info").close();render()}
+  var p=e.target.closest("[data-pay2]");
+  if(p){var q=S.students.find(function(x){return x.id==p.dataset.pay2});if(q){q.due=addMonth(q.due);while(q.due<=today())q.due=addMonth(q.due);save();render();showInfo("due")}}
+});
+$("iClose").onclick=function(){$("info").close()};
+$("tAll").onclick=function(){filter="all";render()};
+$("tDue").onclick=function(){filter="due";render()};
+function openCfg(){
+  var max=S.students.reduce(function(a,x){return Math.max(a,x.seat)},0);
+  $("cName").value=S.name;$("cSeats").value=S.seats;
+  $("cHint").textContent=max?"Seats can't go below "+max+" because a student is seated there.":"Choose any number from 1 to 500.";
+  $("cfg").showModal();
+}
+$("seatCfg").onclick=openCfg;
+$("cCancel").onclick=function(){$("cfg").close()};
+$("cSave").onclick=function(){
+  var name=$("cName").value.trim(),v=parseInt($("cSeats").value,10);
+  var max=S.students.reduce(function(a,x){return Math.max(a,x.seat)},0);
+  if(!name){$("cName").focus();return}
+  if(!v||v<Math.max(1,max)||v>500){alert("Enter a seat count between "+Math.max(1,max)+" and 500.");$("cSeats").focus();return}
+  S.name=name;S.seats=v;save();render();$("cfg").close();
+};
+$("clearBtn").onclick=function(){
+  if(confirm("Delete all students and start fresh?")){S.students=[];save();render()}
+};
+render();load();
+})();
+</script>
+</body>
+</html>
